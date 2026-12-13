@@ -147,6 +147,13 @@ bool g_lockWanted = false;      // Lock Wanted Level
 int g_lockedWanted = 0;
 double g_nextWantedLock = 0;
 
+}  // namespace
+
+// LinkoArts: Lock Wanted Level off, when a LinkoArts server locks the wanted level (serverlock.cpp).
+void unlockWanted() { g_lockWanted = false; }
+
+namespace {
+
 void sixCapOff() {
     if (!g_sixCap) return;
     g_sixCap = false;
@@ -843,6 +850,7 @@ int buildMenu(int wardrobeM, int modelChangerM, int animsM) {
     ui::get(id)
         .toggle("God Mode", &S.god, "Invincible and immune to damage. Re-applied every half second, because the game's scripts reset it.",
                 changed(&State::god))
+        .locked("god")
         .action("Heal & Restore Vitals", "Full health and all six vitals (armour too, while you wear a vest).", [] { heal(); util::notify("Healed"); })
         .link("Wanted Level", wantedM, "Clear it, set it from 0 to 6 stars, lock it, Never Wanted, the police ignoring you, or "
               "clear the heat.")
@@ -931,7 +939,9 @@ int buildMenu(int wardrobeM, int modelChangerM, int animsM) {
         .info("Wanted Level", "Your wanted level now.", wantedText)
         .toggle("Never Wanted", &S.neverWanted, "Keeps your wanted level at zero and the cap at 0 stars. Wins over Lock Wanted Level.",
                 changed(&State::neverWanted))
+        .locked("wanted")
         .toggle("Police Ignore You", &S.policeIgnore, "Police won't react to you.", changed(&State::policeIgnore))
+        .locked("wanted")
         .rememberUnder("player")  // on the Player page before 0.11.0: its remembered value comes back here
         .action("Clear Wanted Level", "Clears your current wanted level (and puts the usual 5-star cap back after 6 stars). During "
                 "a chase the police may still have the crime and come back at a lower level: Never Wanted ends it for good.", [] {
@@ -940,6 +950,7 @@ int buildMenu(int wardrobeM, int modelChangerM, int animsM) {
             if (g_lockWanted) g_lockedWanted = 0;
             util::notify("Wanted level cleared");
         })
+        .locked("wanted")
         .integer("Stars", &S.wanted, 0, 6, 1, "%d", "Pick a level, then Set Wanted Level. 6 is the sixth star, above the game's "
                  "usual cap of 5, the way the game allows it at its highest level.")
         .action("Set Wanted Level", "Clears, then raises your wanted level to the stars above.", [] {
@@ -948,12 +959,14 @@ int buildMenu(int wardrobeM, int modelChangerM, int animsM) {
             if (g_lockWanted) g_lockedWanted = S.wanted;
             util::notify(S.wanted == 1 ? "Wanted level %d star" : "Wanted level %d stars", S.wanted);  // the game applies it a moment later
         })
+        .locked("wanted")
         .toggle("Lock Wanted Level", &g_lockWanted, "Keeps your wanted level where it is now (or where Set Wanted Level puts it) "
                 "whatever you do: stars you'd earn or lose are set back within a second. Never Wanted wins over it.", [] {
             if (!g_lockWanted) return;
             g_lockedWanted = PLAYER::GET_PLAYER_WANTED_LEVEL(game::me());
             util::notify("Wanted level locked on %d", g_lockedWanted);
         })
+        .locked("wanted")
         .link("Heat", heatM, "The police search after a chase (the red stars under the minimap) and what they know about you: "
               "clear it, or switch the clothing, appearance and vehicle icons off.")
         .val(heat::levelText);

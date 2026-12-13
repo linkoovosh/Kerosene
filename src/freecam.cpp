@@ -233,11 +233,13 @@ int buildMenu() {
                 "One click: freeze + invisible + everyone and police ignore you + detached freecam. Hotkey: Settings > Hotkeys (F9 unless changed).",
                 [] { bool want = g_ghost; g_ghost = !want; ghost(want); })
         .noSave()  // Ghost Observer and the freecam never come back by themselves (Remember Options)
+        .locked("noclip")
         .toggle("Detached Freecam", &g_wantOn,
                 "Fly the camera while your character stays put. WASD move, Space/E up, Ctrl/Q down, Shift fast, Alt slow, "
                 "mouse or arrows look, Z/X zoom. Pad: left stick, triggers. Uses a script camera when one renders (EXP), "
                 "otherwise no-clip.")
         .noSave()
+        .locked("noclip")
         .real("Flight Speed", &g_speed, 0.1f, 10.0f, 0.1f, "%.1fx", "Base speed 10 m/s times this. Hold to scroll fast.")
         .real("FOV", &g_fov, 10.f, 120.f, 1.f, "%.0f\xC2\xB0", "Freecam field of view (Z / X while flying).")
         .action("Move Player to Camera", "Teleport your character to where the camera is.", [] {
@@ -257,7 +259,7 @@ int buildMenu() {
 
 void tick(double now, float dt) {
     // Hotkey (Settings > Hotkeys; F9 unless changed) toggles Ghost Observer.
-    if (ui::hotkeyPressed(ui::Hotkey::Ghost)) ghost(!g_ghost);
+    if (ui::hotkeyPressed(ui::Hotkey::Ghost) && (g_ghost || serverlock::gate("noclip", "Ghost Observer"))) ghost(!g_ghost);
 
     if (g_wantOn && g_mode == OFF) start();
     if (!g_wantOn && g_mode != OFF) stop();

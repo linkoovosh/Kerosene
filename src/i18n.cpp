@@ -149,10 +149,24 @@ bool setLanguage(const std::string& requested) {
     return selected == requested || requested.empty();
 }
 
+// LinkoArts: with no language saved, the build's own (LARP_LANGUAGE, which LinkoArts Launcher sets: "ru", "de",
+// "pt-BR"...), matched to Kerosene's by its first letters; English when there is none or Kerosene has not got it.
+std::string defaultLanguage() {
+    char buf[32] = {};
+    const DWORD n = GetEnvironmentVariableA("LARP_LANGUAGE", buf, sizeof(buf));
+    if (n == 0 || n >= sizeof(buf)) return "en-US";
+    const std::string tag(buf, n);
+    for (const Language& l : kLanguages) {
+        const std::string code = l.code;
+        if (code == tag || code.compare(0, 2, tag, 0, 2) == 0) return code;
+    }
+    return "en-US";
+}
+
 bool load() {
     util::Ini settings;
     settings.load(util::dataDir() + L"settings.ini");
-    return setLanguage(settings.get("language", "en-US"));
+    return setLanguage(settings.get("language", defaultLanguage()));
 }
 
 const std::string& language() { return g_language; }

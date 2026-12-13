@@ -91,8 +91,9 @@ void undo() { undoTeleport(); }
 // Teleport to Waypoint and Undo Last Teleport on their hotkeys (0.11.0, akarakalp's #92; no key until you pick one).
 void tickHotkeys() {
     if (ui::textInputActive() || ui::capturingKey()) return;
-    if (ui::hotkeyPressed(ui::Hotkey::Waypoint)) waypoint();
-    else if (ui::hotkeyPressed(ui::Hotkey::UndoTeleport)) undo();
+    // LinkoArts: an online server that locks teleports locks their hotkeys too.
+    if (ui::hotkeyPressed(ui::Hotkey::Waypoint)) { if (serverlock::gate("teleport", "Teleport to Waypoint")) waypoint(); }
+    else if (ui::hotkeyPressed(ui::Hotkey::UndoTeleport)) { if (serverlock::gate("teleport", "Undo Last Teleport")) undo(); }
 }
 
 std::vector<locations::Place> list() {

@@ -30,6 +30,7 @@
 #pragma once
 
 #include "core.h"
+#include <set>
 #include "natives.h"  // ViceHook SDK: includes main.h, types.h, nativecaller.h
 #include "../include/kerosene_addon.h"
 
@@ -153,6 +154,7 @@ struct State {
 void runBoost(const Ped& p, float mult, float dt);  // Run Speed, every frame (dt: seconds since the last call)
 State& state();
 void applyOffs(const State& before);  // switch off, once, what was on in `before` but is off now
+void unlockWanted();                  // LinkoArts: Lock Wanted Level off (a server locks the wanted level)
 bool walletRecord(uint64_t guid[2], uint32_t* qty);  // story wallet (read only): its GUID and the cash it holds
 int buildMenu(int wardrobeM, int modelChangerM, int animsM);  // the Player page; the other three are built first and linked from it
 void tick(double now);
@@ -428,6 +430,15 @@ bool position(Vector3* out);  // camera position while active
 void recoverAfterReload();
 }  // namespace freecam
 // Noclip: fly you (or the vehicle you're in) through everything; really moves you (noclip.cpp).
+// LinkoArts: what a LinkoArts online server turns off here (serverlock.cpp).
+namespace serverlock {
+void tick(double now);                           // reads mods\Multi\status.ini once a second
+bool locked(const std::string& id);              // god, noclip, weapons, teleport, wanted, spawn
+bool any();
+bool gate(const std::string& id, const char* what);  // false, with a notice, when `id` is locked
+std::set<std::string> parse(const std::vector<std::string>& lines);  // the [account] locks= line
+}  // namespace serverlock
+
 namespace noclip {
 void toggleRow(ui::Menu& m);  // Noclip, Noclip Speed, Noclip Transparency rows (Player menu)
 void tick(double now, float dt);

@@ -409,6 +409,7 @@ Menu& Menu::info(std::string l, std::string d, std::function<std::string()> v) {
 }
 Menu& Menu::exp() { if (!items.empty()) items.back().badge = Badge::Exp; return *this; }
 Menu& Menu::na() { if (!items.empty()) items.back().badge = Badge::NA; return *this; }
+Menu& Menu::locked(const char* id) { if (!items.empty()) items.back().lock = id; return *this; }
 Menu& Menu::val(std::function<std::string()> v) { if (!items.empty()) items.back().value = std::move(v); return *this; }
 Menu& Menu::noWrap() { if (!items.empty()) items.back().wrap = false; return *this; }
 Menu& Menu::onEnter(std::function<void()> fn) { if (!items.empty()) items.back().enter = std::move(fn); return *this; }
@@ -1770,6 +1771,8 @@ void draw(const std::string& s, float x, float cy, float capH, Set set, float op
 // ---------------------------------------------------------------------------------------------
 namespace {
 bool gateExperimental(const Item& it) {
+    // LinkoArts: turned off by the online server the game is on.
+    if (!it.lock.empty() && !serverlock::gate(it.lock, it.label.c_str())) return false;
     if (it.badge == Badge::NA) {
         util::notify("%s: not available in this game build", it.label.c_str());
         return false;
@@ -2018,6 +2021,17 @@ void badge(const char* txt, float right, float cy, uint32_t col, uint32_t textCo
 float drawValue(const Item& it, float right, float rowY, float cy, bool sel) {
     const uint32_t acc = accent();
     float end = right;
+    // LinkoArts: a padlock and "disabled on the server", in place of the row's value.
+    if (serverlock::locked(it.lock)) {
+        const std::string off = i18n::tr("disabled on the server");
+        text(off, right, cy, th::TextSmall, th::TextMuted, 2);
+        float lx = right - estW(off, th::TextSmall) - PX(18), lw = PX(10), lh = PY(8);
+        rect(lx, cy - lh * 0.25f, lw, lh, th::TextMuted);                       // the body
+        rect(lx + PX(2), cy - lh * 0.95f, PX(2), lh * 0.7f, th::TextMuted);    // the shackle's sides
+        rect(lx + lw - PX(4), cy - lh * 0.95f, PX(2), lh * 0.7f, th::TextMuted);
+        rect(lx + PX(2), cy - lh * 0.95f, lw - PX(4), PX(2), th::TextMuted);   // and its top
+        return lx - PX(8);
+    }
     if (it.badge == Badge::NA) {
         const std::string na = i18n::tr("N/A");
         badge(na.c_str(), right, cy, th::NA);
@@ -2445,7 +2459,7 @@ void drawMenu() {
             if (!sel && (idx & 1) && g_look.stripes) rect(x, rowY, w, th::RowH, th::RowStripe);
             float lx = x + th::PadX + (sel ? PX(4) : 0.f);
             float end = drawValue(it, right, rowY, cy, sel);
-            uint32_t col = it.badge == Badge::NA ? th::TextMuted : sel ? th::TextSel : th::Text;
+            uint32_t col = it.badge == Badge::NA || serverlock::locked(it.lock) ? th::TextMuted : sel ? th::TextSel : th::Text;
             if (it.type == Type::Info && !sel) col = th::TextDim;
             // NEW tags: a pill after the name (the row, or the new page it opens), else a dot (something new further in).
             const bool linkTarget = it.type == Type::Link && it.target >= 0 && it.target < int(g_menus.size());
@@ -2476,6 +2490,7 @@ void drawMenu() {
     // 5. Description
     const Item* cur = n > 0 ? &m.items[size_t(f.sel)] : nullptr;
     std::string desc = cur ? cur->desc : i18n::tr("Nothing here yet.");
+    if (cur && serverlock::locked(cur->lock)) desc = i18n::tr("Disabled on this online server: it would give an advantage over the other players.") + "  " + desc;
     if (cur && tagsOn() && thisVersion(cur->newIn)) desc = util::fmt(i18n::tr("New in %s.").c_str(), cur->newIn) + " " + desc;
     if (cur && cur->badge == Badge::Exp)
         desc += settings.experimental ? "  [" + i18n::tr("EXP: built on natives not yet checked in game") + "]"
