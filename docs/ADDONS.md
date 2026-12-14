@@ -289,6 +289,7 @@ The exact signature and limits of every call are in `include\kerosene_addon.h`.
 | `item_set_saved` | keeps a row's value between sessions (see below) |
 | `register_tick` | a function that runs every frame (one per addon; null removes it) |
 | `post_job` | runs a function on the worker fiber, where it may `WAIT` |
+| `switch_lead` | (1.2) swaps you into Jason or Lucia where you stand, as Match Body does; its answer comes on the worker fiber |
 | `subscribe`, `unsubscribe` | events (see below) |
 | `get_state` | flags: `KEROSENE_STATE_MENU_OPEN`, `KEROSENE_STATE_CLEAN_MODE`, `KEROSENE_STATE_HIDDEN_FROM_CAPTURE` |
 | `get_data_dir` | your own folder, `mods\Kerosene\addons\<id>\`, made if missing: keep your files there |

@@ -14,7 +14,7 @@ extern "C" {
 
 /* The API table only grows within a major version; check api->size before using newer fields. */
 #define KEROSENE_ADDON_ABI_MAJOR 1u
-#define KEROSENE_ADDON_ABI_MINOR 1u
+#define KEROSENE_ADDON_ABI_MINOR 2u
 
 #if defined(_WIN32)
 #define KEROSENE_CALL __cdecl
@@ -125,6 +125,9 @@ typedef void(KEROSENE_CALL* KeroStringFn)(void* user, const char* value); /* the
 /* Writes UTF-8, NUL-terminated, at most capacity bytes. */
 typedef void(KEROSENE_CALL* KeroTextFn)(void* user, char* out, uint32_t capacity);
 typedef void(KEROSENE_CALL* KeroJobFn)(void* user);
+/* switch_lead's answer (ABI 1.2): ok 1 when you are the lead you asked for; why: NULL then, else a short reason in the
+ * user's language. Called on the worker fiber. */
+typedef void(KEROSENE_CALL* KeroLeadFn)(void* user, int32_t ok, const char* why);
 
 /* Filled in by the addon in kerosene_addon_info. id must be unique: [A-Za-z0-9._-], e.g. "io.github.you.chaos". */
 typedef struct KeroseneAddonInfoV1 {
@@ -246,6 +249,13 @@ typedef struct KeroseneApiV1 {
      * unique on their page and don't rename them. If a value was saved, it replaces the one you created the item with,
      * and your callback is called with it on the next tick (not inside init). The user can turn this off in Addon Settings. */
     int32_t(KEROSENE_CALL* item_set_saved)(void* ctx, KeroItem item, int32_t saved);
+
+    /* The character swap (ABI 1.2): Jason (to_jason 1) or Lucia (0) where you stand, the way Wear Their Look's Match Body
+     * swaps: a body swap through the game's own switch core, no switch scene; a lead the game has parked out of the world
+     * is brought in for it. Queued on the worker fiber; done (may be NULL) is called there when it is over. Refused in a
+     * vehicle, a loading screen or a switch, or when you are not Jason or Lucia (a model, an NPC). Returns KEROSENE_OK
+     * (queued), KEROSENE_QUEUE_FULL or KEROSENE_NOT_ACTIVE. Check KEROSENE_API_HAS(api, switch_lead) first. */
+    int32_t(KEROSENE_CALL* switch_lead)(void* ctx, int32_t to_jason, KeroLeadFn done, void* user);
 } KeroseneApiV1;
 
 typedef int32_t(KEROSENE_CALL* KeroseneAddonInfoFn)(KeroseneAddonInfoV1* out);

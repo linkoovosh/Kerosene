@@ -485,6 +485,26 @@ int32_t KEROSENE_CALL api_post_job(void* ctx, const char* label, KeroJobFn fn, v
     return queued ? KEROSENE_OK : KEROSENE_QUEUE_FULL;
 }
 
+// The character swap for an addon (ABI 1.2; LinkoArts' online mod: Home's «Сменить персонажа», the F5 menu being locked on
+// its servers): game::switchLead on the worker, the answer handed back there.
+int32_t KEROSENE_CALL api_switch_lead(void* ctx, int32_t to_jason, KeroLeadFn done, void* user) {
+    Addon* a = byContext(ctx);
+    if (!a) return KEROSENE_NOT_ACTIVE;
+    if (a->pendingJobs >= g_cfg.jobCap || jobs::queued() >= 24) return KEROSENE_QUEUE_FULL;
+    ++a->pendingJobs;
+    const bool jason = to_jason != 0;
+    const bool queued = jobs::post(jason ? "Switching to Jason" : "Switching to Lucia", [a, jason, done, user] {
+        --a->pendingJobs;
+        if (a->state != State::Active) return;
+        std::string why;
+        const bool ok = game::switchLead(jason, &why);
+        util::log("addon %s: lead switch to %s: %s", a->info.id, jason ? "Jason" : "Lucia", ok ? "done" : why.c_str());
+        if (done) guarded(a, "lead switch", [&] { done(user, ok ? 1 : 0, ok ? nullptr : why.c_str()); });
+    });
+    if (!queued) --a->pendingJobs;
+    return queued ? KEROSENE_OK : KEROSENE_QUEUE_FULL;
+}
+
 KeroMenu KEROSENE_CALL api_menu_create(void* ctx, const char* title) {
     Addon* a = byContext(ctx);
     if (!a || !title) return 0;
@@ -897,6 +917,7 @@ void fillApi(Addon& a) {
     t.add_text_input = api_add_text_input;
     t.item_set_text = api_item_set_text;
     t.item_set_saved = api_item_set_saved;
+    t.switch_lead = api_switch_lead;
 }
 
 bool lowerLess(const std::string& x, const std::string& y) {

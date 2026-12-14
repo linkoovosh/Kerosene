@@ -6,6 +6,7 @@
 struct FakeAddon {
     const KeroseneApiV1* api = nullptr;
     int ticks = 0, actions = 0, toggle = -1, jobs = 0, inits = 0, shutdowns = 0, lateInits = 0;
+    bool hasSwitchLead = false;  // ABI 1.2
     uint32_t reason = 99;
     bool boomTick = false, slowTick = false;
     int opened = 0, closed = 0, spawned = 0, modelChanges = 0, unsubHandle = 0;
@@ -59,6 +60,8 @@ static int32_t KEROSENE_CALL fakeInit(const KeroseneApiV1* a) {
         a->subscribe(c, KEROSENE_EVENT_PLAYER_MODEL_CHANGED, fakeEvent, nullptr);
         for (int t = KEROSENE_EVENT_EFFECTS_OFF; t <= KEROSENE_EVENT_CLEAN_MODE_CHANGED; ++t) a->subscribe(c, t, fakeEvent, nullptr);
     }
+    // ABI 1.2: the character swap is there for an addon (LinkoArts' online mod).
+    gA.hasSwitchLead = KEROSENE_API_HAS(a, switch_lead) && a->switch_lead != nullptr && a->abi_minor >= 2;
     KeroMenu m = a->menu_create(c, "Fake");
     gA.actionItem = a->add_action(c, m, "Do It", "does it", fakeAction, nullptr);
     gA.toggleItem = a->add_toggle(c, m, "Flag", "a flag", 0, fakeToggle, nullptr);
@@ -262,6 +265,7 @@ void addonsTest(int& pass, int& fail, void (*frames)(int), const std::vector<std
         CHECK(ini.get("addon_disabled") == "test.fake", "the switched-off addon is saved by id (%s)", ini.get("addon_disabled").c_str());
         CHECK(ui::get(setId).items[rowOf(setId, "    Status") ].value() == "Off", "its status reads Off");
         flip("Fake Addon", true);
+        CHECK(gA.hasSwitchLead, "ABI 1.2 hands an addon switch_lead");
         CHECK(gA.inits == 2 && gA.reason == KEROSENE_INIT_REENABLED, "switching it on runs init again with the re-enabled reason (%d, %u)", gA.inits, gA.reason);
         const int ticksOn = gA.ticks;
         frames(3);
