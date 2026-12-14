@@ -293,6 +293,19 @@ void setEnabled(bool on) {
     flush(true);
 }
 
+// LinkoArts: the pages of the character's model and look, and of the first-person camera (a server leaves it to the
+// player): hold() does not put them back to their defaults. Their rows' change code re-dresses or re-models the
+// character (Wear Their Look's Match Body, Keep It On, Mode; Fight Like Your Character; the wardrobe's character), which
+// would undo the look made in the character editor (Modmee) and the server's character.
+bool keepsLook(const ui::Menu& m) {
+    static const char* const kKeep[] = {"ped_", "model_changer", "wardrobe", "body_shape", "saved_character_looks",
+                                         "saved_look", "saved_npc", "story_characters", "animal_controls",
+                                         "player_first_person", "jason_lucia"};
+    for (const char* k : kKeep)
+        if (m.image.rfind(k, 0) == 0) return true;
+    return false;
+}
+
 void hold(bool on) {
     if (on == g_held) return;
     g_held = on;
@@ -307,7 +320,7 @@ void hold(bool on) {
     noteNewPages();
     int reset = 0;
     for (int id = 0; id < ui::menuCount(); ++id) {
-        if (!ui::get(id).remember) continue;
+        if (!ui::get(id).remember || keepsLook(ui::get(id))) continue;
         std::vector<std::string> keys;
         forRows(id, [&](ui::Item& it, const std::string& k) {
             auto d = g_defaults.find(k);
