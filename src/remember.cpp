@@ -46,6 +46,7 @@ constexpr double kSettle = 5.0;   // seconds in control before restoring: many o
 constexpr double kPollEvery = 3.0;
 
 bool g_enabled = true;  // on by default (0.11.0); remember_options=0 in settings.ini turns it off
+bool g_held = false;    // LinkoArts: a server locks the menu (hold())
 bool g_loaded = false, g_restored = false, g_snapped = false, g_soon = false;
 double g_inControlSince = -1, g_nextPoll = 0, g_lastFlush = -1e9;
 std::map<std::string, std::string> g_values;    // key (without the prefix) -> value: what's remembered
@@ -292,6 +293,43 @@ void setEnabled(bool on) {
     flush(true);
 }
 
+void hold(bool on) {
+    if (on == g_held) return;
+    g_held = on;
+    if (!g_loaded || !g_snapped) return;
+    if (!on) {
+        // Off such a server: what is remembered comes back (a start that was held restores at its own time).
+        if (g_enabled && g_restored) restore();
+        return;
+    }
+    if (g_enabled && g_restored) flush(false);  // what changed before the server is kept, not lost to the reset
+    // Every row at its default, as a fresh start would have it, its change code run (God Mode, Infinite Ammo, the ESP...).
+    noteNewPages();
+    int reset = 0;
+    for (int id = 0; id < ui::menuCount(); ++id) {
+        if (!ui::get(id).remember) continue;
+        std::vector<std::string> keys;
+        forRows(id, [&](ui::Item& it, const std::string& k) {
+            auto d = g_defaults.find(k);
+            if (d != g_defaults.end() && d->second != valueOf(it)) keys.push_back(k);
+        });
+        for (const std::string& k : keys) {
+            ui::Item* it = findRow(id, k);  // found again: a change may rebuild the page
+            if (!it) continue;
+            int vi = 0; float vf = 0; bool vb = false;
+            if (!parse(*it, g_defaults[k], &vi, &vf, &vb)) continue;
+            if (it->type == ui::Type::Toggle) *it->b = vb;
+            else if (it->type == ui::Type::Float) *it->f = vf;
+            else *it->i = vi;
+            ++reset;
+            if (it->quiet || !it->fn) continue;
+            auto action = it->fn;
+            action();
+        }
+    }
+    util::log("remember: held by the server, %d option(s) back to their defaults", reset);
+}
+
 void forget() {
     g_values.clear();
     // What's on now stays on until the game closes, but isn't remembered: only what changes from here is.
@@ -302,7 +340,7 @@ void forget() {
 }
 
 void tick(double now) {
-    if (!g_loaded || !g_snapped || !g_enabled) return;
+    if (!g_loaded || !g_snapped || !g_enabled || g_held) return;
     if (!g_restored) {
         // Wait until the player has been in control for a few seconds: many options need the player ped (or a vehicle).
         // Nothing is written before that: every row is still at its default, which would drop what's remembered.

@@ -10,6 +10,12 @@
 // The ids: god (God Mode), noclip (Noclip, Ghost Observer, Detached Freecam), weapons (the Weapons page),
 // teleport (the Teleport page, and the Waypoint and Undo Last Teleport hotkeys), wanted (Never Wanted, Police
 // Ignore You, Clear, Set and Lock Wanted Level), spawn (the Spawner page: vehicles, peds, bodyguards).
+//
+// menu (the owner's decision of 14.12: no cheat menus on LinkoArts' servers) locks everything: the menu does not open
+// (its key gives a short notice instead), no hotkey or key binding does anything, every other lock counts as on. When
+// it comes, the menu shuts and what the menu had switched on goes back to its default, the player's and the world's
+// own states too; Remember Options holds still meanwhile (nothing written, nothing restored), so what a player keeps
+// for solo play stays in settings.ini and comes back once the game is off such a server.
 #include "kerosene.h"
 
 #include <set>
@@ -78,7 +84,18 @@ void tick(double now) {
     std::set<std::string> locks;
     if (ageSeconds(file) < 5.0) locks = parse(util::readLines(file));
     if (locks != g_locks) {
+        const bool wasMenu = g_locks.count("menu") > 0, isMenu = locks.count("menu") > 0;
         g_locks = locks;
+        if (isMenu && !wasMenu) {
+            ui::close();
+            remember::hold(true);  // first: what remember keeps is not overwritten by the reset below
+            player::reset();
+            world::reset();
+            util::log("serverlock: menu locked: the menu, its hotkeys and key bindings are off, its options at their defaults");
+        } else if (wasMenu && !isMenu) {
+            remember::hold(false);  // what the player keeps for solo play comes back
+            util::log("serverlock: menu unlocked");
+        }
         if (!locks.empty()) {
             std::string list;
             for (const std::string& l : locks) list += (list.empty() ? "" : ", ") + l;
@@ -90,7 +107,7 @@ void tick(double now) {
     if (!g_locks.empty()) switchOff();
 }
 
-bool locked(const std::string& id) { return !id.empty() && g_locks.count(id) > 0; }
+bool locked(const std::string& id) { return !id.empty() && (g_locks.count(id) > 0 || g_locks.count("menu") > 0); }
 
 bool any() { return !g_locks.empty(); }
 

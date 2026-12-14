@@ -433,7 +433,7 @@ void recoverAfterReload();
 // LinkoArts: what a LinkoArts online server turns off here (serverlock.cpp).
 namespace serverlock {
 void tick(double now);                           // reads mods\Multi\status.ini once a second
-bool locked(const std::string& id);              // god, noclip, weapons, teleport, wanted, spawn
+bool locked(const std::string& id);              // god, noclip, weapons, teleport, wanted, spawn; menu: all of them
 bool any();
 bool gate(const std::string& id, const char* what);  // false, with a notice, when `id` is locked
 std::set<std::string> parse(const std::vector<std::string>& lines);  // the [account] locks= line
@@ -563,6 +563,10 @@ void changed();           // a row changed in the menu (ui.cpp): write soon
 void eachKey(const std::function<void(const std::string&)>& fn);  // every saveable row's key (built pages): for checks
 void pageBuilt(int id);   // a dynamic page built its rows (ui.cpp): the first build gives their defaults
 void forget();            // Settings > Forget Remembered Options
+// LinkoArts: a server locks the whole menu (serverlock.cpp). On: what is pending is written, every remembered row goes
+// back to its default (its change code runs), and nothing is written or restored while held. Off: what is remembered
+// comes back, as at a start.
+void hold(bool on);
 int count();              // remembered options in settings.ini
 void tick(double now);
 }  // namespace remember

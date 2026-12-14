@@ -633,6 +633,11 @@ void refresh() {
     clampScroll(g_nav.back(), int(get(g_nav.back().menu).items.size()));
 }
 void open() {
+    // LinkoArts: a server that locks the menu (serverlock.cpp): a notice instead.
+    if (serverlock::locked("menu")) {
+        util::notify("The F5 menu is disabled on this server");
+        return;
+    }
     if (g_nav.empty()) push(0);
     else refresh();
     g_open = true;
@@ -1099,11 +1104,12 @@ bool reservedPad(int combo, std::string* who) {
 }
 bool captureLonePad() { return g_capturing && g_capLone; }
 bool padComboHeld(int combo) { return validCombo(combo) && (WORD(g_padNow & ~g_padSwallow) & combo) == combo; }
-bool padComboPressed(int combo) { return !textInputActive() && !g_capturing && comboPressed(combo); }
+bool padComboPressed(int combo) { return !textInputActive() && !g_capturing && !serverlock::locked("menu") && comboPressed(combo); }
 // A hotkey's key, or its pad combo, went down this frame. A combo with a button the open menu moves with (the d-pad, A,
 // B) waits until the menu is closed, so it never moves the menu as well.
 bool hotkeyPressed(Hotkey h) {
     if (textInputActive() || g_capturing) return false;
+    if (serverlock::locked("menu")) return false;  // LinkoArts: a server locks the menu and every hotkey
     if (h != Hotkey::ReloadPlugins && keyPressed(hotkey(h))) return true;  // ViceHook runs its own reload key
     const int c = padCombo(h);
     if (!c || (isOpen() && (c & kPadNav))) return false;
@@ -1916,6 +1922,7 @@ std::string valueText(const Item& it);  // Rendering, below
 bool runnable(const Item& it) { return it.type != Type::Info; }
 bool runRow(int menu, int index) {
     if (menu < 0 || menu >= menuCount()) return false;
+    if (serverlock::locked("menu")) return false;  // LinkoArts: no key binding on a server that locks the menu
     std::vector<Item>& items = get(menu).items;
     if (index < 0 || index >= int(items.size())) return false;
     Item& it = items[size_t(index)];

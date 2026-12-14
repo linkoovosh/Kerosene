@@ -445,6 +445,8 @@ int buildMenu() {
 
 void tick(double) {
     if (g_binds.empty() || ui::isOpen() || ui::textInputActive() || ui::capturingKey() || ui::pickingRow()) return;
+    // LinkoArts: a server that locks the menu (serverlock.cpp): no binding runs, none keeps its key from the game.
+    if (serverlock::locked("menu")) return;
     bool anyWhen = false;
     for (const Binding& b : g_binds) anyWhen = anyWhen || b.when != Always;
     const bool vehicle = anyWhen && inVehicle();
