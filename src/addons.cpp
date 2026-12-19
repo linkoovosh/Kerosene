@@ -536,6 +536,9 @@ int32_t KEROSENE_CALL api_wear_model(void* ctx, uint64_t key, int32_t look, Kero
                 else if (why.empty()) why = "the game didn't switch to the model";
             }
         }
+        // Worn as Lucia or Jason: the other one, left a step aside by the swap, is not to be seen.
+        const int hidden = ok && key ? game::hideOtherLead() : 0;
+        if (hidden) util::log("addon %s: the other lead hidden", a->info.id);
         util::log("addon %s: model 0x%016llX look %d: %s%s%s", a->info.id, (unsigned long long)key, look, ok ? how : "refused",
                   ok ? "" : ": ", ok ? "" : why.c_str());
         if (done) guarded(a, "model change", [&] { done(user, ok ? 1 : 0, ok ? nullptr : why.c_str()); });

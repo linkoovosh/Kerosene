@@ -84,6 +84,7 @@ bool playAsNpc(const Ped& ped);               // waits: worker fiber only (contr
 bool playingAsNpc();                          // you're playing as such an NPC (it's left in the world afterwards)
 const char* npcSwitchBlocked();               // why you can't switch into an NPC now; nullptr when you can
 int lead();                                   // 1 you're Jason, 0 Lucia, -1 neither (a model, an NPC)
+int hideOtherLead();  // the lead you aren't: invisible, frozen, no collision (worker fiber)
 bool switchLead(bool toJason, std::string* why = nullptr);  // the character swap: control into the other lead (worker fiber)
 const char* npcRefused(const Ped& ped);       // why this ped can't be played as; nullptr when it can
 inline constexpr const char* kNpcInScene = "That ped is part of a story scene: Model Changer > Copy Nearest NPC copies them";  // npcRefused's answer for them

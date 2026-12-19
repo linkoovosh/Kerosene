@@ -649,6 +649,21 @@ int lead() {
     return -1;
 }
 
+// The lead you aren't, out of sight where it stands (an addon's model change on a server with no story characters: the
+// one left by the swap must not stand beside the player). Worker fiber. Returns how many were hidden.
+int hideOtherLead() {
+    const Ped m = me();
+    int n = 0;
+    for (uint32_t pers : {kLeadJason, kLeadLucia}) {
+        const Ped p = leadPed(pers);
+        if (!exists(p) || p == m) continue;
+        TASK::CLEAR_PED_TASKS_IMMEDIATELY(p, FALSE, FALSE);
+        hide(p, true);
+        ++n;
+    }
+    return n;
+}
+
 bool switchLead(bool toJason, std::string* why) {
     const std::string name = toJason ? "Jason" : "Lucia";
     const uint32_t pers = toJason ? kLeadJason : kLeadLucia;
