@@ -14,7 +14,7 @@ extern "C" {
 
 /* The API table only grows within a major version; check api->size before using newer fields. */
 #define KEROSENE_ADDON_ABI_MAJOR 1u
-#define KEROSENE_ADDON_ABI_MINOR 2u
+#define KEROSENE_ADDON_ABI_MINOR 3u
 
 #if defined(_WIN32)
 #define KEROSENE_CALL __cdecl
@@ -256,6 +256,14 @@ typedef struct KeroseneApiV1 {
      * vehicle, a loading screen or a switch, or when you are not Jason or Lucia (a model, an NPC). Returns KEROSENE_OK
      * (queued), KEROSENE_QUEUE_FULL or KEROSENE_NOT_ACTIVE. Check KEROSENE_API_HAS(api, switch_lead) first. */
     int32_t(KEROSENE_CALL* switch_lead)(void* ctx, int32_t to_jason, KeroLeadFn done, void* user);
+
+    /* The model changer (ABI 1.3): look `look` (0: its first) of the model with the 64-bit key `key`, the way Model
+     * Changer's Wear Their Look does it (Jason or Lucia in that character's look, still themselves to the game); a model
+     * with no look to wear is become instead (Become Them). key 0: the look comes off and you are your story character
+     * again. Queued on the worker fiber; done (may be NULL) is called there when it is over, as switch_lead's is.
+     * Returns KEROSENE_OK (queued), KEROSENE_QUEUE_FULL or KEROSENE_NOT_ACTIVE. Check KEROSENE_API_HAS(api, wear_model)
+     * first. */
+    int32_t(KEROSENE_CALL* wear_model)(void* ctx, uint64_t key, int32_t look, KeroLeadFn done, void* user);
 } KeroseneApiV1;
 
 typedef int32_t(KEROSENE_CALL* KeroseneAddonInfoFn)(KeroseneAddonInfoV1* out);

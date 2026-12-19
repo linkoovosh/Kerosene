@@ -505,6 +505,45 @@ int32_t KEROSENE_CALL api_switch_lead(void* ctx, int32_t to_jason, KeroLeadFn do
     return queued ? KEROSENE_OK : KEROSENE_QUEUE_FULL;
 }
 
+// The model changer for an addon (ABI 1.3; LinkoArts' online mod: the base of an RP character, the F5 menu being locked
+// on its servers): Wear Their Look, else Become Them, on the worker; key 0 takes it off.
+int32_t KEROSENE_CALL api_wear_model(void* ctx, uint64_t key, int32_t look, KeroLeadFn done, void* user) {
+    Addon* a = byContext(ctx);
+    if (!a) return KEROSENE_NOT_ACTIVE;
+    if (a->pendingJobs >= g_cfg.jobCap || jobs::queued() >= 24) return KEROSENE_QUEUE_FULL;
+    ++a->pendingJobs;
+    const bool queued = jobs::post("Changing model", [a, key, look, done, user] {
+        --a->pendingJobs;
+        if (a->state != State::Active) return;
+        std::string why;
+        bool ok = false;
+        const char* how = "off";
+        if (!key) {
+            if (wearlook::active()) wearlook::revert();
+            ok = !game::transformed() || game::restoreOriginal(&why);
+        } else if (!game::modelIsPed(key)) {
+            why = "not a ped model in this game build";
+        } else {
+            const int r = wearlook::start(key, look < 0 ? 0 : look, &why);
+            if (r == 1) {
+                ok = true;
+                how = "worn";
+            } else if (r == 0) {
+                // No look to wear (some street models): the model itself.
+                ok = game::setPlayerModel(key);
+                how = "become";
+                if (ok) why.clear();
+                else if (why.empty()) why = "the game didn't switch to the model";
+            }
+        }
+        util::log("addon %s: model 0x%016llX look %d: %s%s%s", a->info.id, (unsigned long long)key, look, ok ? how : "refused",
+                  ok ? "" : ": ", ok ? "" : why.c_str());
+        if (done) guarded(a, "model change", [&] { done(user, ok ? 1 : 0, ok ? nullptr : why.c_str()); });
+    });
+    if (!queued) --a->pendingJobs;
+    return queued ? KEROSENE_OK : KEROSENE_QUEUE_FULL;
+}
+
 KeroMenu KEROSENE_CALL api_menu_create(void* ctx, const char* title) {
     Addon* a = byContext(ctx);
     if (!a || !title) return 0;
@@ -918,6 +957,7 @@ void fillApi(Addon& a) {
     t.item_set_text = api_item_set_text;
     t.item_set_saved = api_item_set_saved;
     t.switch_lead = api_switch_lead;
+    t.wear_model = api_wear_model;
 }
 
 bool lowerLess(const std::string& x, const std::string& y) {
