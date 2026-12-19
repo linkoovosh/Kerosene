@@ -1238,6 +1238,12 @@ void run(const std::vector<std::string>& lines) {
 
 void tick(double now) {
     if (now < g_nextCheck) return;
+    // LinkoArts: on a server that locks the menu the command file is not read either (it teleports, changes models, gives
+    // weapons): a player has no way round the lock through it. An admin in admin mode has no such lock.
+    if (serverlock::locked("menu")) {
+        g_nextCheck = now + 3.0;
+        return;
+    }
     g_nextCheck = now + 3.0;  // 0.11.1: a file look every 3 s, not twice a second (a disk call on the game's frame, for everyone)
     static bool init = false;
     WIN32_FILE_ATTRIBUTE_DATA fa;
