@@ -524,7 +524,20 @@ int32_t KEROSENE_CALL api_wear_model(void* ctx, uint64_t key, int32_t look, Kero
         } else if (!game::modelIsPed(key)) {
             why = "not a ped model in this game build";
         } else {
-            const int r = wearlook::start(key, look < 0 ? 0 : look, &why);
+            // The model's files first (a fresh build streams them in late: 19.12, the first start of a new base gave up
+            // after 10 s with "files not in"), then up to three tries a few seconds apart.
+            game::loadModel(key, 15000);
+            int r = -1;
+            for (int t = 0; t < 3; ++t) {
+                if (t) {
+                    util::log("addon %s: model 0x%016llX: try %d (%s)", a->info.id, (unsigned long long)key, t + 1, why.c_str());
+                    WAIT(4000);
+                    game::loadModel(key, 10000);
+                }
+                why.clear();
+                r = wearlook::start(key, look < 0 ? 0 : look, &why);
+                if (r == 1 || (r == 0 && looks::countOf(game::me(), key, nullptr) <= 0)) break;  // worn, or no look to wear
+            }
             if (r == 1) {
                 ok = true;
                 how = "worn";
