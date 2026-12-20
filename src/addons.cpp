@@ -505,6 +505,26 @@ int32_t KEROSENE_CALL api_switch_lead(void* ctx, int32_t to_jason, KeroLeadFn do
     return queued ? KEROSENE_OK : KEROSENE_QUEUE_FULL;
 }
 
+// One wardrobe piece for an addon (ABI 1.4; LinkoArts' online mod: the RP character editor's tattoos and face): the
+// Wardrobe's own put-on / take-off of a catalog piece on you, on the worker; the answer handed back there.
+int32_t KEROSENE_CALL api_wear_item(void* ctx, uint32_t item, int32_t on, KeroLeadFn done, void* user) {
+    Addon* a = byContext(ctx);
+    if (!a) return KEROSENE_NOT_ACTIVE;
+    if (a->pendingJobs >= g_cfg.jobCap || jobs::queued() >= 24) return KEROSENE_QUEUE_FULL;
+    ++a->pendingJobs;
+    const bool put = on != 0;
+    const bool queued = jobs::post(put ? "Dressing" : "Undressing", [a, item, put, done, user] {
+        --a->pendingJobs;
+        if (a->state != State::Active) return;
+        std::string why;
+        const bool ok = wardrobe::wearItemNow(game::me(), item, put, &why);
+        util::log("addon %s: item %08X %s: %s", a->info.id, item, put ? "on" : "off", ok ? "done" : why.c_str());
+        if (done) guarded(a, "wardrobe item", [&] { done(user, ok ? 1 : 0, ok ? nullptr : why.c_str()); });
+    });
+    if (!queued) --a->pendingJobs;
+    return queued ? KEROSENE_OK : KEROSENE_QUEUE_FULL;
+}
+
 // The model changer for an addon (ABI 1.3; LinkoArts' online mod: the base of an RP character, the F5 menu being locked
 // on its servers): Wear Their Look, else Become Them, on the worker; key 0 takes it off.
 int32_t KEROSENE_CALL api_wear_model(void* ctx, uint64_t key, int32_t look, KeroLeadFn done, void* user) {
@@ -974,6 +994,7 @@ void fillApi(Addon& a) {
     t.item_set_saved = api_item_set_saved;
     t.switch_lead = api_switch_lead;
     t.wear_model = api_wear_model;
+    t.wear_item = api_wear_item;
 }
 
 bool lowerLess(const std::string& x, const std::string& y) {

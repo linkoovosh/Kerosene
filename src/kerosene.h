@@ -616,6 +616,8 @@ void tick(double now);
 void testWear(uint32_t id);  // lab: the menu's wear path
 bool isStoryCharacter(const Ped& p);      // p is Jason or Lucia (the Wardrobe's own test)
 void wearOn(const Ped& p, uint32_t id);   // one catalog piece onto any ped's live look (posts the job)
+// worker fiber (ABI 1.4, addons): one catalog piece put on (on) or taken off p's live look now; false and why if not.
+bool wearItemNow(const Ped& p, uint32_t id, bool on, std::string* why);
 void testRemove(uint32_t id);  // the menu's take-off path (simulator)
 // Clothing for any ped (0.10.0, GitHub issue #1): the Ped Clothing page, and whose clothes it changes.
 int pedClothingMenu();

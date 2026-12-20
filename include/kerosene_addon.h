@@ -14,7 +14,7 @@ extern "C" {
 
 /* The API table only grows within a major version; check api->size before using newer fields. */
 #define KEROSENE_ADDON_ABI_MAJOR 1u
-#define KEROSENE_ADDON_ABI_MINOR 3u
+#define KEROSENE_ADDON_ABI_MINOR 4u
 
 #if defined(_WIN32)
 #define KEROSENE_CALL __cdecl
@@ -264,6 +264,13 @@ typedef struct KeroseneApiV1 {
      * Returns KEROSENE_OK (queued), KEROSENE_QUEUE_FULL or KEROSENE_NOT_ACTIVE. Check KEROSENE_API_HAS(api, wear_model)
      * first. */
     int32_t(KEROSENE_CALL* wear_model)(void* ctx, uint64_t key, int32_t look, KeroLeadFn done, void* user);
+
+    /* One wardrobe piece (ABI 1.4): the catalog item `item` (a tattoo, a hairstyle, a head, a garment: the Wardrobe's
+     * own ids) put on you (on 1) or taken off (on 0), on your live look, the way the Wardrobe's pages do it on a ped.
+     * Queued on the worker fiber; done (may be NULL) is called there when the game has it on or off, or why not.
+     * Returns KEROSENE_OK (queued), KEROSENE_QUEUE_FULL or KEROSENE_NOT_ACTIVE. Check KEROSENE_API_HAS(api, wear_item)
+     * first. */
+    int32_t(KEROSENE_CALL* wear_item)(void* ctx, uint32_t item, int32_t on, KeroLeadFn done, void* user);
 } KeroseneApiV1;
 
 typedef int32_t(KEROSENE_CALL* KeroseneAddonInfoFn)(KeroseneAddonInfoV1* out);

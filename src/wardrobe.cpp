@@ -3565,6 +3565,22 @@ void wearOn(const Ped& p, uint32_t id) {
     const std::string who = pedLabel(p);
     jobs::post((i18n::tr("Dressing") + " " + who).c_str(), [p, who, id, name] { wearOnPed(p, who, id, name); });
 }
+bool wearItemNow(const Ped& p, uint32_t id, bool on, std::string* why) {
+    if (!alive(p)) {
+        if (why) *why = "the ped is gone";
+        return false;
+    }
+    const CatItem* c = catalog(id);
+    if (!c) {
+        if (why) *why = "not a wardrobe item";
+        return false;
+    }
+    const std::string name = label(*c);
+    const std::string who = pedLabel(p);
+    const bool ok = on ? wearOnPed(p, who, id, name, true) : takeOffPed(p, who, id, c->cat, name, true);
+    if (!ok && why) *why = on ? "the game did not put it on" : "the game did not take it off";
+    return ok;
+}
 void testRemove(uint32_t id) {
     const CatItem* c = catalog(id);
     setPiece(id, c ? label(*c) : util::fmt("%08X", id), false);
