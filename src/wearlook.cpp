@@ -247,25 +247,28 @@ int leadFor(char body) { return body == 'f' || body == 'F' ? 0 : body == 'm' || 
 // weren't on before (clothes aren't among them, so taking clothes off isn't "the game put its look back"). Collected over
 // the moments the look takes to land and settle, so a look that lands in steps, or that the game undoes at once, is
 // still known by its own pieces.
-void remember(int w, const Ped& p, const std::vector<metaped::Component>& before) {
+void remember(int w, const Ped& p, const std::vector<metaped::Component>& before, bool putBack) {
     auto had = [&before](uint64_t d) { return std::any_of(before.begin(), before.end(), [d](const metaped::Component& c) { return c.def == d; }); };
-    std::vector<uint64_t> got;
-    auto collect = [&](const std::vector<metaped::Component>& look) {
+    auto collect = [&](const std::vector<metaped::Component>& look, std::vector<uint64_t>* out) {
         for (const metaped::Component& c : look)
-            if ((metaped::bodyPart(c.cat) || metaped::hair(c.cat)) && !had(c.def) && std::find(got.begin(), got.end(), c.def) == got.end())
-                got.push_back(c.def);
+            if ((metaped::bodyPart(c.cat) || metaped::hair(c.cat)) && !had(c.def) && std::find(out->begin(), out->end(), c.def) == out->end())
+                out->push_back(c.def);
     };
+    std::vector<uint64_t> got, settled, on;
     std::vector<metaped::Component> last, now;
     metaped::look(p, &last, nullptr);
-    collect(last);
+    collect(last, &got);
     for (int i = 0, still = 0; i < 20 && still < 3; ++i) {
         WAIT(200);
         if (!game::exists(p) || !metaped::look(p, &now, nullptr)) break;
-        collect(now);
+        collect(now, &got);
         still = metaped::differs(last, now) ? 0 : still + 1;
         last = now;
     }
-    g_expect[w] = got;  // empty: the look matches what they had (nothing to watch; the watcher leaves it be)
+    collect(last, &settled);
+    for (const metaped::Component& c : last) on.push_back(c.def);
+    // empty: the look matches what they had (nothing to watch; the watcher leaves it be)
+    g_expect[w] = lookwatch::expected(settled, got, putBack ? g_expect[w] : std::vector<uint64_t>{}, on);
 }
 // Is the look still on? (lookwatch.h)
 bool showing(int w, const Ped& p) {
@@ -661,7 +664,7 @@ bool apply(int w, const Ped& p, bool quiet) {
     const looks::Result r = looks::wearFrom(p, st.model, st.look, &why);
     g_lastApply = util::now();
     if (r == looks::Result::Done) {
-        remember(w, p, before);
+        remember(w, p, before, quiet);
         g_back[w].guard = true;  // the look's own pieces are read when it's taken off (know)
         g_back[w].paused = false;
         save();

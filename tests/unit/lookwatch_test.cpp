@@ -35,6 +35,16 @@ int main() {
         lookwatch::letGo(expect, {77});
         check(expect == V({head, hair}), "a piece that is not the look's: nothing changes");
     }
+    {   // A new model comes in a look the game dealt it (40, 41, 42), then the one asked for lands (22.12, m_office 25).
+        const V settled{head, hair}, seen{40, 41, 42, head, hair};
+        const V expect = lookwatch::expected(settled, seen, {}, {head, hair});
+        check(!lookwatch::stays(seen, {head, hair}), "the passing pieces counted: a look that is on reads as gone (the fault)");
+        check(lookwatch::stays(expect, {head, hair}), "only the settled ones: on");
+        check(!lookwatch::stays(expect, {40, 41, 42}), "the dealt look back: put back");
+        check(lookwatch::expected({}, seen, {}, {}) == seen, "undone at once: known by the ones seen");
+        check(lookwatch::expected({}, {}, {head, hair, 40}, {head, hair}) == V({head, hair}), "put back while on: still watched");
+        check(lookwatch::expected({}, {}, {}, {head}).empty(), "a look with nothing of its own: nothing to watch");
+    }
     std::printf(failed ? "%d failed\n" : "all passed\n", failed);
     return failed ? 1 : 0;
 }
