@@ -115,7 +115,18 @@ double g_backNext = 0;
 bool g_rebuildRefused = false;  // the last restoreLead's fresh build was refused (dead, no record): not the record's doing
 
 const char* whoName(int w) { return w == 1 ? "Jason" : "Lucia"; }
-std::wstring path() { return util::dataDir() + L"wear_look.ini"; }
+// LinkoArts: one file per saves profile (VICTORY_SAVES_PROFILE, set by LinkoArts Launcher: "rp" on the RP server, "online"
+// on the official one, empty in single player). The RP dresses the lead in the RP character's look, and with one file for
+// all, that look went on the story's Jason or Lucia at the next single-player start.
+std::wstring path() {
+    char p[16] = {};
+    const DWORD n = GetEnvironmentVariableA("VICTORY_SAVES_PROFILE", p, sizeof(p));
+    if (n > 0 && n < sizeof(p)) {
+        if (!_stricmp(p, "rp")) return util::dataDir() + L"wear_look.rp.ini";
+        if (!_stricmp(p, "online")) return util::dataDir() + L"wear_look.online.ini";
+    }
+    return util::dataDir() + L"wear_look.ini";
+}
 void load() {
     if (g_loaded) return;
     g_loaded = true;
