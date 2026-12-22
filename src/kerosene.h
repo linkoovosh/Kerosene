@@ -393,6 +393,7 @@ int start(uint64_t model, int index, std::string* why);   // worker fiber; 1 wor
                                                           // -1 refused and said why (the switch to the right lead failed)
 void nextLook(int dir);
 void revert();
+void letGo(const std::vector<uint64_t>& defs);          // pieces of the look you replaced yourself: the watcher leaves them be
 bool anyOn();                                         // a look is saved on for Jason or Lucia (it comes back after a load)
 bool anyWorn();                                       // Jason or Lucia has worn a look (the way-back guard watches them)
 void chose(const Ped& p);                                    // worker: an outfit went on p: its pieces are never the look's to take off

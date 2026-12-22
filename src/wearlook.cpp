@@ -278,6 +278,12 @@ bool showing(int w, const Ped& p) {
         if (std::any_of(now.begin(), now.end(), [d](const metaped::Component& c) { return c.def == d; })) ++present;
     return present * 2 > g_expect[w].size();
 }
+}  // namespace
+void letGo(const std::vector<uint64_t>& defs) {
+    for (std::vector<uint64_t>& e : g_expect)
+        e.erase(std::remove_if(e.begin(), e.end(), [&defs](uint64_t d) { return std::find(defs.begin(), defs.end(), d) != defs.end(); }), e.end());
+}
+namespace {
 bool has(const std::vector<uint32_t>& v, uint32_t x) { return std::find(v.begin(), v.end(), x) != v.end(); }
 // Every piece on p, by item (and its category). False when it can't be read now (loading, a rebuild).
 bool piecesOn(const Ped& p, std::vector<metaped::Worn>* out) {

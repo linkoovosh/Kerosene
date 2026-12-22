@@ -1457,6 +1457,15 @@ bool wearOnPed(const Ped p, const std::string who, const uint32_t id, const std:
     }
     const std::vector<uint32_t> off = coveredBy(p, id, storyPedNow(p));
     std::vector<metaped::Component> before;
+    // A worn look's own hair, about to give way to this one: the watcher (Keep It On) no longer looks for it. On a look
+    // known by its hair alone it took the new hairstyle for the game undoing the look, and put the look back over it.
+    if (!off.empty() && p == game::me() && metaped::look(p, &before, nullptr)) {
+        std::vector<uint64_t> gone;
+        for (const metaped::Component& c : before)
+            if (metaped::hair(c.cat) && std::find(off.begin(), off.end(), c.cat) != off.end()) gone.push_back(c.def);
+        wearlook::letGo(gone);
+        before.clear();
+    }
     if (!off.empty() && metaped::remove(p, off, &why))
         for (int i = 0; i < 3; ++i) WAIT(0);
     metaped::look(p, &before, nullptr);
