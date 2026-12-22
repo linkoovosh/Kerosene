@@ -36,6 +36,7 @@
 //    a piece of the look back on them (a load of a save made in it, a safe house) comes off again. Every step and every
 //    piece is in ViceHook.log ("way back: ...").
 #include "kerosene.h"
+#include "lookwatch.h"
 
 #include <algorithm>
 
@@ -266,22 +267,19 @@ void remember(int w, const Ped& p, const std::vector<metaped::Component>& before
     }
     g_expect[w] = got;  // empty: the look matches what they had (nothing to watch; the watcher leaves it be)
 }
-// Is the look still on? More than half of its head / body / hair pieces are (a piece the two looks share doesn't keep a
-// replaced head "on").
+// Is the look still on? (lookwatch.h)
 bool showing(int w, const Ped& p) {
     if (!g_watching[w]) return false;  // not put on this session yet (a load): put it on
     if (g_expect[w].empty()) return true;  // the look brought no head / body / hair of its own: nothing to tell it by
     std::vector<metaped::Component> now;
     if (!metaped::look(p, &now, nullptr)) return true;  // can't tell now (loading): don't act
-    size_t present = 0;
-    for (uint64_t d : g_expect[w])
-        if (std::any_of(now.begin(), now.end(), [d](const metaped::Component& c) { return c.def == d; })) ++present;
-    return present * 2 > g_expect[w].size();
+    std::vector<uint64_t> defs;
+    for (const metaped::Component& c : now) defs.push_back(c.def);
+    return lookwatch::stays(g_expect[w], defs);
 }
 }  // namespace
 void letGo(const std::vector<uint64_t>& defs) {
-    for (std::vector<uint64_t>& e : g_expect)
-        e.erase(std::remove_if(e.begin(), e.end(), [&defs](uint64_t d) { return std::find(defs.begin(), defs.end(), d) != defs.end(); }), e.end());
+    for (std::vector<uint64_t>& e : g_expect) lookwatch::letGo(e, defs);
 }
 namespace {
 bool has(const std::vector<uint32_t>& v, uint32_t x) { return std::find(v.begin(), v.end(), x) != v.end(); }
